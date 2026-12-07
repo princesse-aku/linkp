@@ -24,14 +24,17 @@ class AdminIn(BaseModel):
 
 # --- Connexion par code (publique : ne révèle pas quelles adresses sont administratrices) ------
 
-@router.post("/login/code", status_code=202)
+@router.post("/login/code", status_code=202, dependencies=[Depends(limiter("admin-code", 10, 3600))])
 def send_code(body: CodeRequest):
     """Envoie un code à 6 chiffres à l'adresse si elle est administratrice. La réponse est la même dans tous les cas."""
+    hit(f"admin-code-email:{access.normalize(body.email)}", 6, 3600)
     return access.send_code(body.email)
 
 
-@router.post("/login/verify")
+@router.post("/login/verify", dependencies=[Depends(limiter("admin-verify", 30, 900))])
 def verify_code(body: CodeIn):
+    # Plafond cumulé par adresse : redemander un code ne remet pas ce compteur à zéro.
+    hit(f"admin-verify-email:{access.normalize(body.email)}", 15, 3600)
     return access.verify_code(body.email, body.code)
 
 

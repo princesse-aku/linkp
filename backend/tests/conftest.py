@@ -12,6 +12,9 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+os.environ.setdefault("ADMIN_CACHE_SECONDS", "0")
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")  # les tests rejouent les mêmes routes en rafale
+
 from app.firebase import db, init_firebase
 from app.main import app
 

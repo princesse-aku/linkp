@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     superadmin_emails: str = ""
     admin_emails: str = ""
 
+    rate_limit_enabled: bool = True
+    admin_cache_seconds: int = 60  # durée du cache de l'aperçu admin (0 : aucun cache)
+
     # Firebase : en dev, les SDK lisent FIRESTORE_EMULATOR_HOST et FIREBASE_AUTH_EMULATOR_HOST.
     firebase_project_id: str = "demo-linkp"
     firebase_service_account_json: str = ""  # JSON inline ou chemin de fichier (production)

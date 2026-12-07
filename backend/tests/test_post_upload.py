@@ -106,3 +106,11 @@ def test_post_media_limit(client, user, fake_ai, cloudinary):
     client.patch(f"/api/posts/{post['id']}", json={"media_urls": [f"https://x.test/{i}.png" for i in range(10)]}, headers=user["headers"])
     assert send(client, user, post["id"]).status_code == 409
     assert cloudinary == []
+
+
+def test_deleting_library_media_detaches_it_from_posts(client, user, fake_ai, cloudinary, monkeypatch):
+    monkeypatch.setattr(media_svc, "destroy", lambda public_id, resource_type="image": None)
+    post = make_post(client, user)
+    media = send(client, user, post["id"]).json()["media"]
+    assert client.delete(f"/api/media/{media['id']}", headers=user["headers"]).status_code == 204
+    assert client.get("/api/posts", headers=user["headers"]).json()[0]["media_urls"] == []

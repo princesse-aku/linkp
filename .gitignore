@@ -5,3 +5,4 @@ node_modules
 .fastapicloud/
 __pycache__
 .vercel
+site-perso/

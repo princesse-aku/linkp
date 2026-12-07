@@ -11,6 +11,7 @@ from firebase_admin import auth as fb_auth
 from ..auth import AuthUser, current_user
 from ..config import settings
 from ..firebase import init_firebase
+from ..ratelimit import hit, limiter
 from ..schemas import PasswordResetIn
 from ..services import activity
 from ..services import email as mail
@@ -63,9 +64,10 @@ def resend_verification(user: AuthUser = Depends(current_user)):
     return {"sent": True}
 
 
-@router.post("/password-reset", status_code=202)
+@router.post("/password-reset", status_code=202, dependencies=[Depends(limiter("pwreset", 10, 3600))])
 def password_reset(body: PasswordResetIn):
     """Répond toujours 202 : on ne révèle jamais si une adresse a un compte."""
+    hit(f"pwreset-email:{body.email.strip().lower()}", 3, 3600)  # pas d'e-mail en rafale vers une même boîte
     init_firebase()
     try:
         url = fb_auth.generate_password_reset_link(body.email, _action_settings())

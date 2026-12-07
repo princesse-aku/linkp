@@ -1,6 +1,7 @@
 tests/
 pytest.ini
 requirements-dev.txt
+requirements.lock
 Dockerfile
 .env
 .env.*

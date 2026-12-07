@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from .config import settings
 from .firebase import init_firebase, using_emulator
 from .routers import ai as ai_router
-from .routers import admin, auth, calendar, media, posts, profile
+from .routers import account, admin, auth, calendar, media, posts, profile
 from .services.ai import AIError, AIKeyMissing, AIKeyRejected
 from .services.calendar import CalendarError, NotConnected
 from .services.email import EmailError
@@ -19,8 +19,9 @@ log = logging.getLogger("linkp")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if settings.is_production and settings.secret_key.startswith("dev-"):
-        raise RuntimeError("SECRET_KEY doit être une valeur aléatoire propre en production.")
+    # Une base réelle (hors émulateur) ou ENV=production exige un vrai secret, même si ENV a été oublié.
+    if (settings.is_production or not using_emulator()) and (settings.secret_key.startswith("dev-") or len(settings.secret_key) < 32):
+        raise RuntimeError("SECRET_KEY doit être une valeur aléatoire d'au moins 32 caractères (hors développement avec émulateurs).")
     if settings.is_production and not settings.encryption_key:
         raise RuntimeError("ENCRYPTION_KEY est obligatoire en production (chiffre les clés RodiumAI des utilisateurs).")
     init_firebase()
@@ -40,7 +41,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth.router, profile.router, ai_router.router, posts.router, calendar.router, media.router, admin.router):
+for r in (auth.router, profile.router, ai_router.router, posts.router, calendar.router, media.router, admin.router, account.router):
     app.include_router(r, prefix="/api")
 
 

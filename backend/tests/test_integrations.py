@@ -128,6 +128,24 @@ def test_calendar_callback_stores_tokens_and_connects(client, user, monkeypatch)
     assert client.get("/api/calendar/status", headers=user["headers"]).json()["connected"] is True
 
 
+def test_calendar_state_is_single_use(client, user, monkeypatch):
+    monkeypatch.setattr(settings, "google_client_id", "client-123")
+    monkeypatch.setattr(settings, "google_client_secret", "secret")
+    monkeypatch.setattr(gcal, "_post_token", lambda data: {"refresh_token": "r1", "access_token": "a1", "expires_in": 3600})
+    state = gcal.make_state(user["uid"])
+    first = client.get(f"/api/calendar/callback?code=abc&state={state}", follow_redirects=False)
+    assert "calendar=connected" in first.headers["location"]
+    replay = client.get(f"/api/calendar/callback?code=abc&state={state}", follow_redirects=False)
+    assert "calendar=error" in replay.headers["location"]
+
+
+def test_admin_session_token_is_not_a_valid_oauth_state(client, user):
+    from app.services import admin_access
+
+    token = admin_access.issue_session("someone@example.com", "admin")
+    r = client.get(f"/api/calendar/callback?code=abc&state={token}", follow_redirects=False)
+    assert "calendar=error" in r.headers["location"]
+
 def test_google_tokens_are_encrypted_at_rest_and_legacy_ones_still_work(client, user, monkeypatch):
     from app.services import keys
     from app.store import user_doc

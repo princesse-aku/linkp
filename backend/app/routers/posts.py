@@ -1,4 +1,4 @@
-import json
+﻿import json
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -116,11 +116,13 @@ def _prepare(user: AuthUser) -> Plan:
 
 
 def _replace_old_drafts(uid: str) -> None:
+    """Remplace les brouillons générés. On garde les posts publiés, programmés ou déjà modifiés à la main."""
     for old in sub(uid, "posts").stream():
         data = with_id(old)
-        if data.get("status") != "published":
-            _drop_event(uid, data)
-            old.reference.delete()
+        if data.get("status", "draft") != "draft" or data.get("edited"):
+            continue
+        _drop_event(uid, data)
+        old.reference.delete()
 
 
 @router.get("/posts", response_model=list[PostOut])
@@ -296,6 +298,8 @@ def update_post(post_id: str, body: PostUpdate, user: AuthUser = Depends(current
             raise HTTPException(422, "Date de publication invalide.")
     if changes:
         changes["updated_at"] = now()
+        if changes.keys() & {"content", "theme", "media_urls"}:
+            changes["edited"] = True  # protège le post du remplacement automatique à la prochaine génération
         ref.update(changes)
         post.update(changes)
         profile = load_profile(user.uid)
@@ -395,7 +399,7 @@ def upload_post_image(post_id: str, file: UploadFile = File(...), user: AuthUser
         raise HTTPException(400, "Le fichier est vide.")
     filename = file.filename or f"post-{post_id}.{_EXTENSIONS[file.content_type]}"
     try:
-        media_svc.validate(file.content_type, len(data))
+        media_svc.validate(file.content_type, len(data), data)
         uploaded = media_svc.upload(user.uid, data, filename, file.content_type)
     except media_svc.MediaError as exc:
         raise HTTPException(media_svc.http_status(exc), str(exc))

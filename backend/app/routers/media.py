@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+﻿from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from ..auth import AuthUser, current_user
 from ..config import settings
@@ -26,7 +27,7 @@ def upload_media(file: UploadFile = File(...), user: AuthUser = Depends(current_
     limit = settings.max_upload_mb * 1024 * 1024
     data = file.file.read(limit + 1)  # on ne charge jamais plus que la limite
     try:
-        media_svc.validate(file.content_type, len(data))
+        media_svc.validate(file.content_type, len(data), data)
         uploaded = media_svc.upload(user.uid, data, file.filename or "fichier", file.content_type or "")
     except media_svc.MediaError as exc:
         raise HTTPException(media_svc.http_status(exc), str(exc))
@@ -45,3 +46,13 @@ def delete_media(media_id: str, user: AuthUser = Depends(current_user)):
     except media_svc.MediaError as exc:
         raise HTTPException(502, str(exc))
     ref.delete()
+    _detach_from_posts(user.uid, data.get("url"))
+
+
+def _detach_from_posts(uid: str, url: str | None) -> None:
+    """Retire un fichier supprimé de la médiathèque des posts qui le référencent (sinon liens cassés)."""
+    if not url:
+        return
+    for snap in sub(uid, "posts").where(filter=FieldFilter("media_urls", "array_contains", url)).stream():
+        urls = [u for u in (snap.to_dict() or {}).get("media_urls") or [] if u != url]
+        snap.reference.update({"media_urls": urls})

@@ -1,5 +1,6 @@
 from datetime import date, time
 from typing import Literal
+from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -104,6 +105,16 @@ class PostUpdate(BaseModel):
     scheduled_for: str | None = None
     status: PostStatus | None = None
     media_urls: list[str] | None = Field(None, max_length=10)
+
+    @field_validator("media_urls")
+    @classmethod
+    def _media_urls(cls, v: list[str] | None) -> list[str] | None:
+        # Uniquement des liens https : jamais de javascript:, data: ou http: stockés puis affichés dans le navigateur.
+        for url in v or []:
+            parsed = urlparse(url)
+            if len(url) > 500 or parsed.scheme != "https" or not parsed.hostname or any(c.isspace() for c in url):
+                raise ValueError("Chaque fichier joint doit être un lien https valide.")
+        return v
 
     @field_validator("content", "theme", mode="before")
     @classmethod

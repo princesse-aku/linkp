@@ -3,13 +3,16 @@
 Rien de ce qui est renvoyé ici ne contient de contenu utilisateur : ni posts, ni profil, ni exemples, ni clés ou jetons.
 On ne renvoie que des existences (oui ou non) et des quantités.
 """
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 from datetime import datetime, timedelta, timezone
 
 from firebase_admin import auth as fb_auth
 from google.cloud.firestore_v1.base_query import FieldFilter
 
+from ..config import settings
 from ..firebase import db, init_firebase
 from ..store import now, sub, user_doc
 from .activity import EVENTS

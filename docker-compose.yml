@@ -28,7 +28,9 @@ services:
       - "1025:1025"
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      target: dev
     env_file: .env
     environment:
       # Adresses internes au réseau Docker (le navigateur, lui, utilise localhost)

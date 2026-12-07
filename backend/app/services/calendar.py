@@ -2,6 +2,8 @@
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 
+import secrets
+
 import httpx
 import jwt
 
@@ -38,17 +40,38 @@ def _token_doc(uid: str):
 
 # --- OAuth -----------------------------------------------------------------
 
+def _state_key() -> str:
+    # Clé distincte de celle des sessions admin : un jeton signé pour un usage ne vaut jamais pour l'autre.
+    return f"{settings.secret_key}:oauth-state"
+
+
 def make_state(uid: str) -> str:
-    payload = {"uid": uid, "exp": datetime.now(timezone.utc) + timedelta(minutes=10)}
-    return jwt.encode(payload, settings.secret_key, algorithm="HS256")
+    """État OAuth à usage unique : son identifiant est mémorisé côté serveur puis consommé au retour de Google."""
+    jti = secrets.token_urlsafe(16)
+    _token_doc_state(uid).set({"jti": jti, "created_at": now()})
+    payload = {"typ": "gcal-oauth", "uid": uid, "jti": jti, "exp": datetime.now(timezone.utc) + timedelta(minutes=10)}
+    return jwt.encode(payload, _state_key(), algorithm="HS256")
+
+
+def _token_doc_state(uid: str):
+    return user_doc(uid).collection("private").document("google_oauth_state")
 
 
 def read_state(state: str) -> str:
+    """Valide l'état et le consomme (un même état ne peut pas être rejoué)."""
     try:
-        return jwt.decode(state, settings.secret_key, algorithms=["HS256"])["uid"]
+        payload = jwt.decode(state, _state_key(), algorithms=["HS256"])
+        uid, jti = payload["uid"], payload["jti"]
+        if payload.get("typ") != "gcal-oauth":
+            raise KeyError("typ")
     except (jwt.PyJWTError, KeyError) as exc:
         raise CalendarError("État OAuth invalide ou expiré.") from exc
-
+    ref = _token_doc_state(uid)
+    snap = ref.get()
+    if not snap.exists or (snap.to_dict() or {}).get("jti") != jti:
+        raise CalendarError("État OAuth invalide ou déjà utilisé.")
+    ref.delete()
+    return uid
 
 def auth_url(uid: str) -> str:
     if not configured():

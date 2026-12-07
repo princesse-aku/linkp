@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from ..admin_auth import AdminUser, admin_session, superadmin
+from ..ratelimit import hit, limiter
 from ..services import activity
 from ..services import admin as svc
 from ..services import admin_access as access

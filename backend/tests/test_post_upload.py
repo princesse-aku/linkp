@@ -48,7 +48,7 @@ def test_uploaded_image_is_stored_library_and_attached(client, user, fake_ai, cl
 def test_uploads_and_generated_images_can_be_combined(client, user, fake_ai, cloudinary):
     post = make_post(client, user)
     send(client, user, post["id"], name="a.png")
-    r = send(client, user, post["id"], name="b.jpg", content_type="image/jpeg")
+    r = send(client, user, post["id"], name="b.jpg", data=b"\xff\xd8\xff\xe0" + b"\x00" * 64, content_type="image/jpeg")
     assert [u.rsplit("/", 1)[-1] for u in r.json()["post"]["media_urls"]] == ["a.png", "b.jpg"]
 
 

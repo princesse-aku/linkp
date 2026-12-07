@@ -42,7 +42,14 @@ jobs:
             sleep 2
           done
           cat emulators.log; exit 1
-      - run: pytest
+      - name: Tests
+        run: |
+          set +e
+          pytest -rfE --tb=short -p no:cacheprovider 2>&1 | tee pytest.log
+          code=${PIPESTATUS[0]}
+          # Résumé en annotations : visible dans l'onglet Checks sans télécharger les logs.
+          grep -E '^(FAILED|ERROR)|^E  ' pytest.log | head -40 | while IFS= read -r line; do echo "::error::${line:0:300}"; done
+          exit $code
 
   backend-audit:
     runs-on: ubuntu-latest

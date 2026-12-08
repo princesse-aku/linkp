@@ -18,6 +18,7 @@ import {
 import Logo from "@/components/Logo";
 import { api, errorMessage } from "@/lib/api";
 import { useDashboard } from "./DashboardProvider";
+import GenerateLink from "./GenerateLink";
 import PostDrawer from "./PostDrawer";
 
 const NAV = [
@@ -36,6 +37,7 @@ const TITLES: Record<string, string> = {
   "/dashboard/media": "Médiathèque",
   "/dashboard/agenda": "Agenda",
   "/dashboard/settings": "Paramètres",
+  "/dashboard/generate": "Générer des posts",
 };
 
 export const firstName = (fullName: string, email: string | null) => (fullName.trim().split(/\s+/)[0] || (email ?? "").split("@")[0] || "").trim();
@@ -110,7 +112,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 // Barre de navigation du bas (mobile) : pastille flottante, bouton « Générer » central surélevé.
 function BottomNav({ onMore }: { onMore: () => void }) {
   const pathname = usePathname();
-  const { gen, aiKey } = useDashboard();
+  const { gen } = useDashboard();
   const moreActive = ["/dashboard/media", "/dashboard/agenda", "/dashboard/settings"].some((p) => pathname.startsWith(p));
 
   const tab = (href: string, label: string, Icon: typeof IconKanban, active: boolean) => (
@@ -126,7 +128,6 @@ function BottomNav({ onMore }: { onMore: () => void }) {
     </Link>
   );
 
-  const hint = !aiKey.configured ? "Ajoute ta clé RodiumAI dans les paramètres" : !gen.canGenerate && !gen.busy ? "Ajoute un thème et une période dans les paramètres" : "Générer des posts";
 
   return (
     <nav aria-label="Navigation mobile" className="fixed inset-x-3 bottom-3 z-30 lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
@@ -135,17 +136,13 @@ function BottomNav({ onMore }: { onMore: () => void }) {
         {tab("/dashboard/posts", "Posts", IconList, pathname.startsWith("/dashboard/posts"))}
 
         <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={gen.generate}
-            disabled={!gen.canGenerate}
-            aria-label={gen.busy ? "Rédaction en cours" : "Générer des posts"}
-            title={hint}
-            className="-mt-9 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 ring-[5px] ring-cream transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+          <GenerateLink
+            ariaLabel={gen.busy ? "Rédaction en cours" : "Générer des posts"}
+            className="-mt-9 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 ring-[5px] ring-cream transition active:scale-95"
           >
             <IconSpark className={`h-6 w-6 ${gen.busy ? "animate-pulse" : ""}`} />
             <span className="mt-0.5 text-[11px] font-semibold leading-none">{gen.busy ? `${gen.progress?.done ?? 0}/${gen.progress?.total ?? "…"}` : "Générer"}</span>
-          </button>
+          </GenerateLink>
         </div>
 
         {tab("/dashboard/style", "Style", IconPen, pathname.startsWith("/dashboard/style"))}
@@ -197,13 +194,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const generateLabel = gen.busy ? (gen.progress ? `Rédaction ${gen.progress.done}/${gen.progress.total}…` : "Préparation…") : "Générer des posts";
-  const generateHint = !aiKey.configured
-    ? "Ajoute ta clé RodiumAI dans les paramètres pour activer l'IA"
-    : gen.busy
-      ? "Rédaction en cours"
-      : !gen.canGenerate
-        ? "Ajoute au moins un thème et une période dans les paramètres"
-        : "Générer des posts sur ta période";
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[272px_1fr]">
@@ -231,17 +221,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <IconMenu />
           </button>
           <h1 className="min-w-0 flex-1 truncate font-serif text-2xl font-medium sm:text-3xl">{title}</h1>
-          <button
-            type="button"
-            onClick={gen.generate}
-            disabled={!gen.canGenerate}
-            title={generateHint}
-            className="hidden h-11 items-center gap-2 rounded-full bg-accent px-5 text-base font-semibold text-white shadow-sm transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60 lg:inline-flex"
+          <GenerateLink
+            title="Choisir thèmes, tons et période, puis générer"
+            className="hidden h-11 items-center gap-2 rounded-full bg-accent px-5 text-base font-semibold text-white shadow-sm transition hover:bg-accent-dark lg:inline-flex"
           >
             <IconSpark className={`h-5 w-5 ${gen.busy ? "animate-pulse" : ""}`} />
             <span className="hidden sm:inline">{generateLabel}</span>
             <span className="sm:hidden">{gen.busy ? `${gen.progress?.done ?? 0}/${gen.progress?.total ?? "…"}` : "Générer"}</span>
-          </button>
+          </GenerateLink>
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] space-y-5 px-4 pb-32 pt-6 sm:px-8 sm:pt-8 lg:pb-8">

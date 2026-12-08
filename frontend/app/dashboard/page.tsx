@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { IconCalendar, IconCheck, IconClock, IconList, IconPen } from "@/components/Icons";
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
+import GenerateLink from "@/components/dashboard/GenerateLink";
 import KanbanBoard from "@/components/dashboard/KanbanBoard";
 import { firstName } from "@/components/dashboard/Shell";
 import { longDate, timeLabel } from "@/lib/dates";
@@ -33,7 +34,7 @@ export default function DashboardHome() {
   const profileReady = profile.themes.length > 0 && !!profile.start_date && !!profile.end_date;
   const steps = [
     { done: aiKey.configured, label: "Ajouter ta clé RodiumAI", hint: "Elle active la rédaction par l'IA.", href: "/dashboard/settings#ia" },
-    { done: profileReady, label: "Choisir tes thèmes et ta période", hint: "Sur quoi écrire, et quand publier.", href: "/dashboard/settings" },
+    { done: profileReady, label: "Choisir tes thèmes et ta période", hint: "Sur quoi écrire, et quand publier.", href: "/dashboard/generate" },
     { done: examples.length > 0, label: "Coller quelques posts passés", hint: "Pour que les posts te ressemblent (facultatif).", href: "/dashboard/style" },
     { done: !!calendar?.connected, label: "Connecter Google Agenda", hint: "Des rappels avant chaque publication (facultatif).", href: "/dashboard/agenda" },
   ];
@@ -96,15 +97,9 @@ export default function DashboardHome() {
               </li>
             ))}
           </ol>
-          <button
-            type="button"
-            onClick={gen.generate}
-            disabled={!gen.canGenerate}
-            className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <GenerateLink className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-white hover:bg-accent-dark">
             Générer mes premiers posts
-          </button>
-          {!gen.canGenerate && <p className="mt-2 text-sm text-stone-500">Les étapes 1 et 2 sont nécessaires pour générer.</p>}
+          </GenerateLink>
         </section>
       )}
 

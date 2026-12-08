@@ -19,6 +19,7 @@ import { ImageThumb, type ViewerImage, isPdf, slug, useImageViewer } from "@/com
 import { api, errorMessage } from "@/lib/api";
 import { dayParts, longDate, timeLabel } from "@/lib/dates";
 import type { Media, Post, PostImageResult, PostStatus } from "@/lib/types";
+import GenerateLink from "./GenerateLink";
 import { useDashboard } from "./DashboardProvider";
 import type { Slot } from "./useGeneration";
 import { AiHint, Chip, Notify, Section, btnDark, btnGhost, btnPrimary, input } from "./ui";
@@ -550,7 +551,7 @@ function FailedSlot({ slot, onRetry }: { slot: Slot; onRetry: () => void }) {
 // ---------- Page « Mes posts » ----------
 
 export default function PostsSection() {
-  const { posts, profile, media, setMedia, aiKey, gen, notify, updatePost, removePost } = useDashboard();
+  const { posts, media, setMedia, aiKey, gen, notify, updatePost, removePost } = useDashboard();
   const aiReady = aiKey.configured;
   // La vue choisie (liste ou grille) est mémorisée dans le navigateur. Cette section n'est affichée qu'après
   // le chargement des données (côté navigateur uniquement) : on peut donc lire le stockage dès le départ.
@@ -565,7 +566,6 @@ export default function PostsSection() {
   });
   const [filter, setFilter] = useState<Filter>("all");
   const { busy, slots, progress } = gen;
-  const ready = profile.themes.length > 0 && profile.start_date && profile.end_date;
 
   function changeView(next: View) {
     setView(next);
@@ -601,10 +601,9 @@ export default function PostsSection() {
   return (
     <Section id="posts" title="Tes posts programmés" hint="Génère tes posts sur la période choisie, puis relis, ajuste et publie.">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={gen.generate} disabled={!gen.canGenerate} className={btnPrimary}>
+        <GenerateLink className={`${btnPrimary} inline-flex items-center`}>
           {busy ? "Rédaction en cours…" : posts.length ? "Générer de nouveaux posts" : "Générer mes posts"}
-        </button>
-        {aiReady && !ready && <p className="text-base text-stone-500">Ajoute au moins un thème et une période pour générer.</p>}
+        </GenerateLink>
       </div>
       {!aiReady && <AiHint />}
 

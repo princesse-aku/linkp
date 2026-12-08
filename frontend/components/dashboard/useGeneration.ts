@@ -13,8 +13,8 @@ export type Generation = {
   busy: boolean;
   slots: Slot[];
   progress: { done: number; total: number } | null;
-  canGenerate: boolean;
-  generate: () => Promise<void>;
+  canGenerate: boolean; // formulaire complet (thème, période) et IA prête : la génération peut partir
+  generate: (onStarted?: () => void) => Promise<void>; // onStarted : appelé quand la génération démarre vraiment (après confirmation)
   retry: (slot: Slot) => Promise<void>;
 };
 
@@ -46,7 +46,7 @@ export function useGeneration({
 
   const reload = () => api<Post[]>("/posts").then(setPosts).catch(() => undefined);
 
-  async function generate() {
+  async function generate(onStarted?: () => void) {
     if (busy) return;
     const hasEditable = posts.some((p) => p.status !== "published");
     if (hasEditable && !window.confirm("Générer de nouveaux posts remplace les brouillons et posts programmés non publiés. Continuer ?")) return;
@@ -61,6 +61,7 @@ export function useGeneration({
       return;
     }
 
+    onStarted?.();
     const controller = new AbortController();
     abortRef.current = controller;
     let total = 0;

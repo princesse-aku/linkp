@@ -15,8 +15,11 @@ export default function AccountSection({ notify, onDeleted }: { notify: Notify; 
       const a = document.createElement("a");
       a.href = url;
       a.download = "linkp-mes-donnees.json";
+      document.body.appendChild(a); // certains navigateurs ignorent le clic sur un lien hors du document
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify("ok", "Export téléchargé : linkp-mes-donnees.json");
     } catch (err) {
       notify("error", errorMessage(err));
     } finally {

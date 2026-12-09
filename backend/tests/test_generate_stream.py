@@ -121,22 +121,22 @@ def test_old_drafts_are_kept_if_nothing_succeeds(client, user, fake_ai, monkeypa
     assert sorted(p["id"] for p in still) == sorted(p["id"] for p in old)  # rien n'a été supprimé
 
 
-def test_old_drafts_are_replaced_once_a_post_succeeds(client, user, fake_ai):
+def test_old_drafts_are_replaced_once_a_post_succeeds_when_asked(client, user, fake_ai):
     setup_profile(client, user)
     old = client.post("/api/posts/generate", headers=user["headers"]).json()["posts"]
     published = old[0]["id"]
     client.patch(f"/api/posts/{published}", json={"status": "published"}, headers=user["headers"])
 
-    events = stream(client, user)
+    events = stream(client, user, {"replace_drafts": True})
     new_ids = {e["post"]["id"] for e in events if e["type"] == "post"}
     now_ids = {p["id"] for p in client.get("/api/posts", headers=user["headers"]).json()}
     assert now_ids == new_ids | {published}  # anciens brouillons supprimés, post publié conservé
 
 
-def test_replace_drafts_can_be_disabled(client, user, fake_ai):
+def test_existing_posts_are_kept_by_default(client, user, fake_ai):
     setup_profile(client, user)
     old = client.post("/api/posts/generate", headers=user["headers"]).json()["posts"]
-    stream(client, user, {"replace_drafts": False})
+    stream(client, user)
     assert len(client.get("/api/posts", headers=user["headers"]).json()) == len(old) + 4
 
 

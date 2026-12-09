@@ -9,7 +9,7 @@ export async function streamGenerate(onEvent: (e: GenerateEvent) => void, signal
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/posts/generate/stream`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify({ replace_drafts: true }),
+    body: JSON.stringify({ replace_drafts: false }),
     signal,
   });
 

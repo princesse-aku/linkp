@@ -21,13 +21,11 @@ export type Generation = {
 // Génération des posts en flux : les posts arrivent un par un pendant que les autres se rédigent.
 // Placée au niveau du tableau de bord pour que le Kanban, la liste et le bouton du haut la partagent.
 export function useGeneration({
-  posts,
   setPosts,
   profile,
   aiReady,
   notify,
 }: {
-  posts: Post[];
   setPosts: Dispatch<SetStateAction<Post[]>>;
   profile: Profile;
   aiReady: boolean;
@@ -48,8 +46,6 @@ export function useGeneration({
 
   async function generate(onStarted?: () => void) {
     if (busy) return;
-    const hasEditable = posts.some((p) => p.status !== "published");
-    if (hasEditable && !window.confirm("Générer de nouveaux posts remplace les brouillons et posts programmés non publiés. Continuer ?")) return;
     setBusy(true);
     setSlots([]);
     try {
@@ -76,8 +72,6 @@ export function useGeneration({
           total = event.total;
           setProgress({ done: 0, total });
           setSlots(event.slots.map((s) => ({ ...s, status: "pending" })));
-          // Les anciens brouillons disparaissent de l'écran ; le serveur ne les supprime qu'au premier post réussi.
-          setPosts((prev) => prev.filter((p) => p.status === "published"));
         } else if (event.type === "post") {
           received += 1;
           setPosts((prev) => [...prev, event.post]);

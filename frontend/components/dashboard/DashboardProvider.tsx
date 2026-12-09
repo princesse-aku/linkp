@@ -96,7 +96,7 @@ export default function DashboardProvider({ children }: { children: React.ReactN
     [posts, notify],
   );
 
-  const gen = useGeneration({ posts, setPosts, profile, aiReady: aiKey.configured, notify });
+  const gen = useGeneration({ setPosts, profile, aiReady: aiKey.configured, notify });
 
   useEffect(() => {
     if (loading) return;

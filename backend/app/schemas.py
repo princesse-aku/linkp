@@ -127,7 +127,7 @@ class PostRegenerate(BaseModel):
 
 
 class GenerateIn(BaseModel):
-    replace_drafts: bool = True
+    replace_drafts: bool = False  # par défaut, les posts existants sont conservés et les nouveaux s'ajoutent
 
 
 class GenerateOneIn(BaseModel):

@@ -70,10 +70,10 @@ def test_generate_update_regenerate_delete(client, user, fake_ai):
     assert all(p["status"] == "draft" for p in posts)
     assert body["calendar"] == {"connected": False, "synced": 0, "error": None}
 
-    # Régénérer remplace les brouillons au lieu de les empiler.
-    again = client.post("/api/posts/generate", headers=user["headers"]).json()["posts"]
+    # Régénérer ajoute de nouveaux posts : les existants ne sont pas touchés.
+    again = client.post("/api/posts/generate", headers=user["headers"]).json()["posts"]  # s'ajoutent aux 4 premiers
     assert len(again) == 4
-    assert len(client.get("/api/posts", headers=user["headers"]).json()) == 4
+    assert len(client.get("/api/posts", headers=user["headers"]).json()) == 8  # les 4 premiers sont conservés
 
     post_id = again[0]["id"]
     patched = client.patch(

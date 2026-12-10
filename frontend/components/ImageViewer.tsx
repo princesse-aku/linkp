@@ -42,12 +42,14 @@ export function ImageThumb({
   className,
   wrapperClass = "inline-block",
   onOpen,
+  onRemove,
 }: {
   url: string;
   name: string;
   className: string;
   wrapperClass?: string;
   onOpen: () => void;
+  onRemove?: () => void; // retire le fichier du post (il reste dans la médiathèque)
 }) {
   const pdf = isPdf(url);
   return (
@@ -77,6 +79,17 @@ export function ImageThumb({
       >
         <IconDownload className="h-4 w-4" />
       </a>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Retirer ${name} de ce post`}
+          title="Retirer de ce post"
+          className="absolute left-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-md bg-white/90 text-red-600 opacity-0 shadow transition hover:bg-white focus:opacity-100 group-hover:opacity-100 pointer-coarse:h-10 pointer-coarse:w-10 pointer-coarse:opacity-100"
+        >
+          <IconClose className="h-4 w-4" />
+        </button>
+      )}
     </div>
   );
 }

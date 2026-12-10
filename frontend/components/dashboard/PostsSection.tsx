@@ -5,6 +5,7 @@ import {
   IconCalendar,
   IconCheck,
   IconChevronDown,
+  IconClose,
   IconClock,
   IconCopy,
   IconGrid,
@@ -241,6 +242,13 @@ export function PostCard({
 
   const imageWorking = imageBusy || uploadBusy;
 
+  // Retire un fichier du post, tout de suite (il reste disponible dans la médiathèque).
+  const detach = (url: string) =>
+    run(async () => {
+      await patch({ media_urls: post.media_urls.filter((u) => u !== url) });
+      setDraft((d) => ({ ...d, media_urls: d.media_urls.filter((u) => u !== url) }));
+    });
+
   const toggleMedia = (url: string) =>
     setDraft((d) => ({
       ...d,
@@ -381,21 +389,61 @@ export function PostCard({
         </select>
       </div>
       {media.length > 0 && (
-        <div>
-          <p className="text-base font-medium">Fichiers joints</p>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {media.map((m) => (
-              <label key={m.id} className={`cursor-pointer overflow-hidden rounded-lg border-2 ${draft.media_urls.includes(m.url) ? "border-accent" : "border-transparent"}`}>
-                <input type="checkbox" className="sr-only" checked={draft.media_urls.includes(m.url)} onChange={() => toggleMedia(m.url)} />
-                {isPdf(m.url) ? (
-                  <span className="flex h-16 w-16 items-center justify-center bg-cream text-sm text-accent">PDF</span>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={m.url} alt={m.filename || "Fichier"} className="h-16 w-16 object-cover" />
-                )}
-              </label>
-            ))}
+        <div className="space-y-3">
+          <div>
+            <p className="text-base font-medium">Joints à ce post ({draft.media_urls.length})</p>
+            {draft.media_urls.length === 0 ? (
+              <p className="mt-1 text-sm text-stone-500">Aucun fichier joint.</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-3">
+                {draft.media_urls.map((url) => (
+                  <div key={url} className="relative overflow-hidden rounded-lg border-2 border-accent">
+                    {isPdf(url) ? (
+                      <span className="flex h-16 w-16 items-center justify-center bg-cream text-sm text-accent">PDF</span>
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={url} alt="Fichier joint" className="h-16 w-16 object-cover" />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => toggleMedia(url)}
+                      aria-label="Retirer ce fichier du post"
+                      title="Retirer de ce post"
+                      className="absolute right-0.5 top-0.5 inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-red-600 shadow hover:bg-white"
+                    >
+                      <IconClose className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+          {media.some((m) => !draft.media_urls.includes(m.url)) && (
+            <div>
+              <p className="text-base font-medium">Ajouter depuis ta médiathèque</p>
+              <p className="text-sm text-stone-500">Clique sur un fichier pour le joindre à ce post.</p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {media
+                  .filter((m) => !draft.media_urls.includes(m.url))
+                  .map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggleMedia(m.url)}
+                      aria-label={`Joindre ${m.filename || "ce fichier"} au post`}
+                      className="overflow-hidden rounded-lg border-2 border-transparent opacity-70 hover:border-accent/50 hover:opacity-100"
+                    >
+                      {isPdf(m.url) ? (
+                        <span className="flex h-16 w-16 items-center justify-center bg-cream text-sm text-accent">PDF</span>
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={m.url} alt={m.filename || "Fichier"} className="h-16 w-16 object-cover" />
+                      )}
+                    </button>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
       <div className="flex gap-3">
@@ -420,6 +468,7 @@ export function PostCard({
           name={viewerImages[i + offset].name}
           className="h-16 w-24 rounded-lg"
           onOpen={() => viewer.open(viewerImages, i + offset)}
+          onRemove={() => void detach(u)}
         />
       ))}
       {imageWorking && !grid && imageSkeleton("h-16 w-40 rounded-lg")}
@@ -441,6 +490,7 @@ export function PostCard({
             className="aspect-[3/2] w-full"
             wrapperClass="block"
             onOpen={() => viewer.open(viewerImages, 0)}
+            onRemove={() => void detach(images[0])}
           />
         ) : (
           <div className="flex aspect-[3/2] w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-accent-soft/70 to-cream text-stone-500">
@@ -587,9 +637,9 @@ export default function PostsSection() {
 
   type Item = { key: string; at: string; post: Post | null; slot: Slot | null };
   const items: Item[] = [
-    ...visible.map((p): Item => ({ key: p.id, at: p.scheduled_for ?? "9999", post: p, slot: null })),
+    ...visible.map((p): Item => ({ key: p.id, at: p.scheduled_for ?? "", post: p, slot: null })),
     ...slots.map((s): Item => ({ key: `slot-${s.index}`, at: s.scheduled_for, post: null, slot: s })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  ].sort((a, b) => b.at.localeCompare(a.at)); // du plus récent au plus ancien ; les posts sans date en dernier
 
   const filters: [Filter, string][] = [
     ["all", "Tous"],
